@@ -1,0 +1,34 @@
+# Запускаем конвейер ТОЛЬКО при создании/обновлении Merge Request в main
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
+
+# Определяем этапы
+stages:
+  - build
+
+# Определяем работу
+build-job:
+  stage: build
+
+  # Запуск на Linux-агенте GitLab
+  tags:
+    - saas-linux-small-amd64
+
+  # Docker-образ с OpenJDK 21
+  image: eclipse-temurin:21-jdk
+
+  script:
+    # Если есть mvnw — используем его, иначе — mvn
+    - |
+      if [ -f "./mvnw" ]; then
+        chmod +x ./mvnw
+        ./mvnw clean package
+      else
+        mvn clean package
+      fi
+
+  # Сохраняем jar-файлы как артефакты
+  artifacts:
+    paths:
+      - ./target/*.jar
